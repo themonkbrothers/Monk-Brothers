@@ -1,0 +1,82 @@
+{
+"essential-black": [
+20,
+20,
+20
+],
+"essential-navy": [
+15,
+23,
+40
+],
+"essential-off-white": [
+233,
+215,
+197
+],
+"essential-olive": [
+52,
+50,
+25
+],
+"grind-black": [
+21,
+21,
+21
+],
+"grind-navy": [
+16,
+25,
+43
+],
+"grind-off-white": [
+231,
+215,
+198
+],
+"grind-olive": [
+52,
+51,
+25
+],
+"roadster-black": [
+20,
+20,
+20
+],
+"roadster-navy": [
+16,
+24,
+41
+],
+"roadster-off-white": [
+233,
+217,
+199
+],
+"roadster-olive": [
+51,
+50,
+25
+],
+"wanderer-black": [
+20,
+20,
+20
+],
+"wanderer-navy": [
+15,
+23,
+40
+],
+"wanderer-off-white": [
+232,
+215,
+197
+],
+"wanderer-olive": [
+50,
+49,
+24
+]
+}
