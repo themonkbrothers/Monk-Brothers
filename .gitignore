@@ -5,6 +5,7 @@ brand/
 source/
 fonts-src/
 tools/cache/
+tools/.tmp/
 __pycache__/
 *.pyc
 .DS_Store
