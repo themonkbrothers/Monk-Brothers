@@ -10,6 +10,8 @@
 // plain jersey of the same colour, with seams and stitching.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { colorById } from './data.js';
+import { baseOf, dyed } from './tint.js';
 
 export const SIZE = 2.6; // model units across one product photo
 const small = matchMedia('(max-width: 760px)').matches;
@@ -407,17 +409,24 @@ export function createTee(renderer, { sharp = [] } = {}) {
     uniforms.uNeck.value.set(meta.neck.rx, meta.neck.rz, meta.neck.zc, 0);
   });
 
+  // a colour added in the admin wears the prints of a built-in one, dyed
+  const picture = (key, added) =>
+    added
+      ? dyed(atlasUrl(`${key.split('-')[0]}-${baseOf(added.print)}`, sharp.includes(key)), added.hex, added.print)
+      : loadImage(atlasUrl(key, sharp.includes(key)));
   function load(key) {
+    const color = colorById[key.slice(key.indexOf('-') + 1)];
+    const added = color?.custom ? color : null;
     if (!cache.has(key))
       cache.set(
         key,
-        Promise.all([loadImage(atlasUrl(key, sharp.includes(key))), loadFabrics(), ready]).then(([img, fab]) => {
+        Promise.all([picture(key, added), loadFabrics(), ready]).then(([img, fab]) => {
           const tex = new THREE.Texture(img);
           tex.colorSpace = THREE.SRGBColorSpace;
           tex.anisotropy = aniso;
           tex.needsUpdate = true;
           renderer.initTexture(tex); // upload now, so a later swap never stalls a frame
-          const fabric = new THREE.Color().setRGB(...(fab[key] || [40, 40, 40]).map((v) => v / 255), THREE.SRGBColorSpace);
+          const fabric = added ? new THREE.Color(added.hex) : new THREE.Color().setRGB(...(fab[key] || [40, 40, 40]).map((v) => v / 255), THREE.SRGBColorSpace);
           // the product photos are exposed dark: real black and navy cotton reflect a little more
           const lum = fabric.r * 0.2126 + fabric.g * 0.7152 + fabric.b * 0.0722;
           const photo = fabric.clone();

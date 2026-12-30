@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>The Monk Brothers</title>
 <meta name="claude:search" content="The Monk Brothers online store for oversized premium cotton T-shirts in four collections and four colours, for men and women. Visitors watch a live 3D mountain scene, spin a 3D tee, browse 32 designs, pick sizes S to XXL and check out through a cart. Dark matte-black streetwear look with burnt-orange accents, like an adventure apparel brand site.">
-<meta name="description" content="The Monk Brothers: oversized 220–240 GSM premium cotton tees for streetwear, adventure, fitness and lifestyle. Four collections, four colours, men's and women's. Christmas offer ₹799 (MRP ₹899).">
+<meta name="description" content="The Monk Brothers: oversized 220–240 GSM premium cotton tees for streetwear, adventure, fitness and lifestyle. Four collections, men's and women's.">
 <meta name="theme-color" content="#0b0b0c">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
 <meta property="og:title" content="The Monk Brothers · Stay Grounded. Think Beyond.">
-<meta property="og:description" content="Oversized premium cotton tees. Four collections, four colours, men's and women's. Christmas offer ₹799.">
+<meta property="og:description" content="Oversized premium cotton tees. Four collections, men's and women's.">
 <meta property="og:url" content="https://themonkbrothers.com/">
 <meta property="og:image" content="https://themonkbrothers.com/img/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -24,7 +24,7 @@
 </div>
 
 <div class="announce">
-  <p><b>Christmas offer</b> · Every tee <b class="nw">₹799</b> <s class="nw">₹899</s><span class="ann-cd"> · Ends in <span class="nw" data-countdown="short">--</span></span></p>
+  <p><span id="ann-text"></span><span class="ann-cd" hidden> · Ends in <span class="nw" data-countdown="short">--</span></span></p>
 </div>
 
 <header class="nav" id="nav">
@@ -56,14 +56,14 @@
       <p class="hero-tag"><span>Stay Grounded.</span> <em>Think Beyond.</em></p>
       <p class="hero-sub">Oversized premium cotton tees for the ones who ride, explore, lift and never settle.</p>
       <div class="hero-cta">
-        <a class="btn btn-fire magnetic" href="#shop">Shop the drop <span class="nw">₹799</span></a>
+        <a class="btn btn-fire magnetic" href="#shop">Shop the drop <span class="nw" data-from></span></a>
         <a class="btn btn-ghost magnetic" href="#studio">Spin it in 3D</a>
       </div>
     </div>
     <div class="hero-foot">
-      <div class="price-chip"><span class="brush">Christmas offer</span><b class="nw">₹799</b><s class="nw">₹899</s><small>per tee · S to XXL</small></div>
+      <div class="price-chip"><span class="brush" data-offer data-offer-name></span><b class="nw" data-price></b><s class="nw" data-offer data-was></s><small>per tee · S to XXL</small></div>
       <div class="badge" aria-hidden="true">
-        <svg viewBox="0 0 200 200"><defs><path id="circ" d="M100 100m-78 0a78 78 0 1 1 156 0a78 78 0 1 1-156 0"/></defs><text><textPath href="#circ">CHRISTMAS DROP · ₹799 · STAY GROUNDED · THINK BEYOND · </textPath></text></svg>
+        <svg viewBox="0 0 200 200"><defs><path id="circ" d="M100 100m-78 0a78 78 0 1 1 156 0a78 78 0 1 1-156 0"/></defs><text><textPath href="#circ" id="badge-text" textLength="484"></textPath></text></svg>
         <span class="badge-mark"></span>
       </div>
       <a class="scroll-hint" href="#film"><span>Scroll to climb</span><i></i></a>
@@ -72,8 +72,8 @@
 
   <div class="marquee" aria-hidden="true">
     <div class="mq-track">
-      <span>Streetwear</span><span>Adventure</span><span>Fitness</span><span>Lifestyle</span><span class="hot">Christmas ₹799</span><span>220–240 GSM</span><span>Oversized fit</span>
-      <span>Streetwear</span><span>Adventure</span><span>Fitness</span><span>Lifestyle</span><span class="hot">Christmas ₹799</span><span>220–240 GSM</span><span>Oversized fit</span>
+      <span>Streetwear</span><span>Adventure</span><span>Fitness</span><span>Lifestyle</span><span class="hot" data-hot></span><span>220–240 GSM</span><span>Oversized fit</span>
+      <span>Streetwear</span><span>Adventure</span><span>Fitness</span><span>Lifestyle</span><span class="hot" data-hot></span><span>220–240 GSM</span><span>Oversized fit</span>
     </div>
   </div>
 
@@ -94,8 +94,8 @@
     <div class="wrap">
       <p class="story-text" id="story-text">Monk Brothers is a lifestyle label, not just another T-shirt brand. Four trails, one brotherhood: clean essentials, wanderers who chase the next pass, the grind that builds discipline, and the road that never ends.</p>
       <div class="stats">
-        <div class="stat"><b data-count="4">4</b><span>collections</span></div>
-        <div class="stat"><b data-count="4">4</b><span>colours</span></div>
+        <div class="stat"><b id="stat-designs">4</b><span>collections</span></div>
+        <div class="stat"><b id="stat-colors"></b><span>colours</span></div>
         <div class="stat"><b data-count="2">2</b><span>lines, men’s and women’s</span></div>
         <div class="stat"><b>220–240</b><span>GSM premium cotton</span></div>
       </div>
@@ -149,13 +149,14 @@
           <div class="sizes-row" id="st-size" role="radiogroup" aria-label="Size"></div>
         </div>
         <div class="buy-row">
-          <div class="price"><b class="nw">₹799</b><s class="nw">₹899</s><span class="save">Save ₹100</span></div>
+          <div class="price" id="st-price"></div>
           <div class="qty" aria-label="Quantity">
             <button type="button" id="st-minus" aria-label="Fewer">−</button><output id="st-qty">1</output><button type="button" id="st-plus" aria-label="More">+</button>
           </div>
         </div>
         <button class="btn btn-fire btn-wide" id="st-add" type="button">Add to bag</button>
-        <p class="fine" id="st-summary">The Essential Tee · Black · Men · M</p>
+        <p class="left" id="st-left"></p>
+        <p class="fine" id="st-summary"></p>
       </div>
     </div>
   </section>
@@ -165,8 +166,8 @@
     <div class="wrap">
       <div class="shop-head">
         <div>
-          <h2 class="h2 split" id="shop-title">The Christmas drop</h2>
-          <p class="lede">Every tee <b class="nw">₹799</b> till Christmas. Regular price <span class="nw">₹899</span>. Sizes S to XXL.</p>
+          <h2 class="h2 split" id="shop-title"></h2>
+          <p class="lede" id="shop-lede"></p>
         </div>
         <div class="tabs" role="tablist" aria-label="Line">
           <button role="tab" type="button" aria-selected="true" data-gender="men">Men</button>
@@ -225,12 +226,12 @@
   </section>
 
   <!-- OFFER -->
-  <section class="offer" id="offer" aria-labelledby="offer-title">
+  <section class="offer" id="offer" data-offer aria-labelledby="offer-title">
     <div class="wrap offer-grid">
       <div>
-        <p class="brush brush-lg">Christmas offer</p>
-        <h2 class="offer-price" id="offer-title"><span class="nw">₹799</span> <s class="nw">₹899</s></h2>
-        <p class="lede">Any collection, any colour, men’s or women’s. Offer runs till Christmas Day, 11:59 pm IST.</p>
+        <p class="brush brush-lg" data-offer-name></p>
+        <h2 class="offer-price" id="offer-title"><span class="nw" data-price></span> <s class="nw" data-was></s></h2>
+        <p class="lede" id="offer-lede"></p>
       </div>
       <div>
         <div class="cd" data-countdown="full" aria-label="Time left in the offer">
@@ -292,7 +293,7 @@
     <div class="foot-logo" id="foot-logo"></div>
     <p class="foot-tag"><span>Stay Grounded.</span> <em>Think Beyond.</em></p>
     <div class="foot-cols">
-      <div><h3>Shop</h3><a href="#shop" data-shop="men">Men</a><a href="#shop" data-shop="women">Women</a><a href="#offer">Christmas offer</a><a href="#sizes">Size guide</a></div>
+      <div><h3>Shop</h3><a href="#shop" data-shop="men">Men</a><a href="#shop" data-shop="women">Women</a><a href="#offer" data-offer data-offer-name></a><a href="#sizes">Size guide</a></div>
       <div><h3>Brand</h3><a href="#collections">Collections</a><a href="#studio">3D studio</a><a href="#lookbook">Lookbook</a><a href="#faq">FAQ</a></div>
       <div><h3>Contact</h3><a href="mailto:themonkbrothersog@gmail.com">themonkbrothersog@gmail.com</a><a href="tel:+917066363692">+91 70663 63692</a></div>
     </div>
@@ -307,9 +308,9 @@
   <div class="dr-items" id="dr-items"></div>
   <div class="dr-foot" id="dr-foot">
     <div class="sum-row"><span>Subtotal</span><b id="dr-sub">₹0</b></div>
-    <div class="sum-row save-row"><span>Christmas savings</span><b id="dr-save">₹0</b></div>
+    <div class="sum-row save-row"><span>You save</span><b id="dr-save">₹0</b></div>
     <button class="btn btn-fire btn-wide" type="button" id="dr-checkout">Checkout</button>
-    <p class="fine">Shipping is confirmed with your order.</p>
+    <p class="fine" id="dr-ship"></p>
   </div>
 </aside>
 
@@ -322,13 +323,14 @@
       <p class="qv-kicker" id="qv-kicker"></p>
       <h2 id="qv-title"></h2>
       <p id="qv-tag" class="lede"></p>
-      <div class="price"><b class="nw">₹799</b><s class="nw">₹899</s><span class="save">Save ₹100</span></div>
+      <div class="price" id="qv-price"></div>
       <div class="field"><span class="lbl">Colour <b id="qv-color-name"></b></span><div class="swatches" id="qv-colors"></div></div>
       <div class="field"><span class="lbl">Size</span><div class="sizes-row" id="qv-sizes"></div></div>
       <div class="qv-buy">
         <div class="qty"><button type="button" id="qv-minus" aria-label="Fewer">−</button><output id="qv-qty">1</output><button type="button" id="qv-plus" aria-label="More">+</button></div>
         <button class="btn btn-fire" type="button" id="qv-add">Add to bag</button>
       </div>
+      <p class="left" id="qv-left"></p>
       <button class="link" type="button" id="qv-3d">See it in the 3D studio</button>
       <ul class="spec">
         <li>Oversized relaxed fit, drop shoulder</li><li>Premium cotton, 220–240 GSM</li><li>Final logo on the chest, large back print</li><li>Orange signature sleeve tag</li>
@@ -389,7 +391,7 @@
       <h3>Summary</h3>
       <div id="co-summary"></div>
       <div class="sum-row"><span>Subtotal (MRP)</span><b id="co-mrp"></b></div>
-      <div class="sum-row save-row"><span>Christmas offer</span><b id="co-save"></b></div>
+      <div class="sum-row save-row"><span data-offer-name></span><b id="co-save"></b></div>
       <div class="sum-row"><span>Shipping</span><b id="co-ship"></b></div>
       <div class="sum-row total"><span>Total</span><b id="co-total"></b></div>
     </aside>
@@ -406,6 +408,6 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="cursor" id="cursor" aria-hidden="true"><span></span></div>
 
-<script type="module" src="/src/main.js"></script>
+<script type="module" src="/src/boot.js"></script>
 </body>
 </html>

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Store admin · The Monk Brothers</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; connect-src 'self' https://api.github.com; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#0b0b0c">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<main id="login" hidden>
+  <button type="button" class="theme"></button>
+  <svg class="ridges" viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true"><path d="M0 190 130 110 210 160 360 40 470 140 560 90 700 180 840 60 960 150 1060 100 1200 190V300H0z" class="r1"/><path d="M0 240 150 170 260 220 420 130 560 230 720 160 880 235 1020 160 1200 235V300H0z" class="r2"/><path d="M0 280 200 235 380 275 600 225 820 280 1000 240 1200 275V300H0z" class="r3"/></svg>
+  <form class="panel" id="login-form">
+    <div class="brand"></div>
+    <h1>Store admin</h1>
+    <p>Open your private admin link, or paste the access token here.</p>
+    <label class="f"><span>Access token</span><input id="token" type="password" autocomplete="off" spellcheck="false" required></label>
+    <label class="switch"><input type="checkbox" id="remember"><i></i><span>Stay signed in on this device</span></label>
+    <button class="primary" type="submit" id="login-btn">Sign in</button>
+    <p class="msg" id="login-msg" role="alert"></p>
+  </form>
+</main>
+
+<div id="app" hidden>
+  <header class="side">
+    <div class="mast">
+      <svg class="ridges" viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true"><path d="M0 190 130 110 210 160 360 40 470 140 560 90 700 180 840 60 960 150 1060 100 1200 190V300H0z" class="r1"/><path d="M0 240 150 170 260 220 420 130 560 230 720 160 880 235 1020 160 1200 235V300H0z" class="r2"/><path d="M0 280 200 235 380 275 600 225 820 280 1000 240 1200 275V300H0z" class="r3"/></svg>
+      <div class="brand"></div>
+      <p>Store admin</p>
+    </div>
+    <nav id="nav" aria-label="Sections"></nav>
+    <div class="side-foot">
+      <a href="../" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>View shop</a>
+      <button type="button" id="signout" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5M15 8l4 4-4 4M19 12H9"/></svg>Sign out</button>
+      <button type="button" class="theme"></button>
+    </div>
+  </header>
+
+  <main id="panes">
+    <section id="overview" data-pane>
+      <div class="hero">
+        <svg class="ridges" viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true"><path d="M0 190 130 110 210 160 360 40 470 140 560 90 700 180 840 60 960 150 1060 100 1200 190V300H0z" class="r1"/><path d="M0 240 150 170 260 220 420 130 560 230 720 160 880 235 1020 160 1200 235V300H0z" class="r2"/><path d="M0 280 200 235 380 275 600 225 820 280 1000 240 1200 275V300H0z" class="r3"/></svg>
+        <h1>Your shop right now</h1>
+        <div id="ov-price"></div>
+      </div>
+      <div class="tiles" id="ov-tiles"></div>
+      <h2 class="sub">Needs your attention</h2>
+      <ul class="todo" id="ov-todo"></ul>
+    </section>
+
+    <section id="offer" data-pane hidden>
+      <h1>Offer</h1>
+      <div class="box">
+        <div class="state">
+          <div><b id="offer-state"></b><small id="offer-when"></small></div>
+          <button type="button" id="offer-go"></button>
+        </div>
+        <div class="cols">
+          <label class="f"><span>Offer name</span><input data-path="offer.name" maxlength="24"><small>Saving a new name starts a new offer.</small></label>
+          <label class="f"><span>Shop heading</span><input data-path="offer.headline" maxlength="40"><small>Shown above the tees while the offer is on.</small></label>
+          <label class="f"><span>Ends on (India time)</span><input type="datetime-local" data-path="offer.endsAt" data-kind="date"></label>
+          <label class="f"><span>When it ends</span><span class="sel"><select data-path="offer.afterEnd"><option value="keep">Keep the offer price</option><option value="regular">Go back to the regular price</option></select></span></label>
+        </div>
+        <div class="quick" role="group" aria-label="Set the end date"><span>End it in</span><button type="button" data-days="3">3 days</button><button type="button" data-days="7">1 week</button><button type="button" data-days="14">2 weeks</button><button type="button" data-days="30">30 days</button><button type="button" data-days="">No end date</button></div>
+      </div>
+      <h2 class="sub" id="offer-history" tabindex="-1">All offers</h2>
+      <ul id="offer-list"></ul>
+    </section>
+
+    <section id="prices" data-pane hidden>
+      <h1>Prices and shipping</h1>
+      <div class="box">
+        <div class="cols">
+          <label class="f money"><span>Offer price</span><span class="rs"><input inputmode="numeric" data-path="price" data-kind="num"></span></label>
+          <label class="f money"><span>Regular price (MRP)</span><span class="rs"><input inputmode="numeric" data-path="mrp" data-kind="num"></span></label>
+        </div>
+        <div class="quick" role="group" aria-label="Set the discount"><span>Discount</span><button type="button" data-off="10">10%</button><button type="button" data-off="15">15%</button><button type="button" data-off="20">20%</button><button type="button" data-off="25">25%</button><button type="button" data-off="30">30%</button><b id="off-now"></b></div>
+      </div>
+      <div class="box"><label class="f ship"><span>Shipping per order</span><span class="rs"><input inputmode="numeric" data-path="shippingFee" data-kind="num" placeholder="Not set"></span><small>0 is free. Empty shows “Confirmed with order”.</small></label></div>
+      <h2 class="sub">Different price for one design</h2>
+      <p class="hint">These follow the prices above. Type a different price to give one design its own, or clear it to follow again.</p>
+      <div class="box rows" id="design-prices"></div>
+    </section>
+
+    <section id="stock" data-pane hidden>
+      <div class="pane-head"><h1>Stock</h1><div class="tabs" id="lines" role="group" aria-label="Line"><button type="button" data-line="men">Men</button><button type="button" data-line="women">Women</button></div><button type="button" class="primary cadd" id="design-add"><i aria-hidden="true"></i>Add design</button></div>
+      <p class="hint">0 is sold out and ∞ (empty) is no limit. Orders don’t lower these numbers, so update them when you confirm one.</p>
+      <div class="box stock">
+        <div class="picker" id="picker" role="group" aria-label="Design"></div>
+        <div class="shead" aria-hidden="true"><span>Colour</span><span>S</span><span>M</span><span>L</span><span>XL</span><span>XXL</span><span>All sizes</span></div>
+        <div id="stock-list"></div>
+        <div class="stotal" id="stock-total"></div>
+      </div>
+    </section>
+
+    <section id="colours" data-pane hidden>
+      <div class="pane-head"><h1>Colours</h1><button type="button" class="primary cadd" id="color-add"><i aria-hidden="true"></i>Add colour</button></div>
+      <p class="hint" id="color-hint"></p>
+      <div class="cards" id="color-list"></div>
+    </section>
+
+    <section id="texts" data-pane hidden>
+      <h1>Design texts</h1>
+      <p class="hint">The words customers read next to each design in the shop.</p>
+      <div id="text-list"></div>
+    </section>
+  </main>
+
+  <aside class="live" aria-label="Shop preview">
+    <h2>Shop preview</h2>
+    <div class="pv" id="pv"></div>
+    <p class="hint" id="pv-note"></p>
+  </aside>
+</div>
+
+<div class="savebar" id="savebar" hidden>
+  <ul class="changes" id="changes" hidden></ul>
+  <p class="rest" id="save-rest" hidden>All changes saved</p>
+  <p class="msg" id="save-msg" role="status" aria-live="polite"></p>
+  <button type="button" class="ghost" id="review" aria-expanded="false" aria-controls="changes">Review</button>
+  <button type="button" class="ghost" id="undo">Undo all</button>
+  <button type="button" class="primary" id="save">Save changes</button>
+</div>
+
+<dialog id="ask" class="win" aria-labelledby="ask-title" aria-describedby="ask-text">
+  <div class="ask-sky"></div>
+  <div class="ask-top"><h2 id="ask-title"></h2><p id="ask-text"></p></div>
+  <ul id="ask-list"></ul>
+  <div class="ask-btns"><button type="button" class="ghost" id="ask-no"></button><button type="button" id="ask-yes"></button></div>
+</dialog>
+
+<dialog id="piece" class="win" aria-labelledby="piece-title">
+  <form id="piece-form" novalidate>
+    <div class="ask-sky"></div>
+    <div class="ask-top"><h2 id="piece-title"></h2><p>Name the design and add its photos. It sells only in the colours that have one.</p></div>
+    <div class="dye">
+      <div class="dye-set">
+        <label class="f"><span>Name</span><input id="piece-name" maxlength="20" autocomplete="off" placeholder="For example, Summit"></label>
+        <label class="f"><span>Tagline</span><input id="piece-tag" maxlength="80" autocomplete="off" placeholder="One short line"></label>
+        <label class="f"><span>Description</span><textarea id="piece-blurb" maxlength="240" placeholder="What is printed on the front and back"></textarea></label>
+      </div>
+      <div class="dye-set">
+        <div class="f"><span>Photos</span>
+          <div class="tabs" id="piece-lines" role="group" aria-label="Line"><button type="button" data-side="men"></button><button type="button" data-side="women"></button></div></div>
+        <div class="slots" id="slots"></div>
+        <p class="tip">Use one wide picture per colour, front and back side by side, on a dark background like your other photos.</p>
+      </div>
+    </div>
+    <input type="file" id="piece-file" accept="image/jpeg,image/png,image/webp" hidden>
+    <div class="ask-btns"><p class="msg err" id="piece-msg" role="alert"></p><button type="button" class="ghost" id="piece-no">Cancel</button><button type="submit" class="primary" id="piece-yes"></button></div>
+  </form>
+</dialog>
+
+<dialog id="dye" class="win" aria-labelledby="dye-title">
+  <form id="dye-form" novalidate>
+    <div class="ask-sky"></div>
+    <div class="ask-top"><h2 id="dye-title">Add a colour</h2><p>Photos and the 3D tee are made from your existing ones, in the colour you pick. The shade can’t be changed later.</p></div>
+    <div class="dye">
+      <div class="dye-pics" aria-hidden="true"><canvas width="780" height="565"></canvas><canvas width="780" height="565"></canvas></div>
+      <div class="dye-set">
+        <label class="f"><span>Name</span><input id="dye-name" maxlength="24" autocomplete="off" placeholder="For example, Maroon"></label>
+        <div class="f"><span id="dye-l1">Colour</span>
+          <div class="dye-hex"><input type="color" id="dye-pick" aria-label="Pick any colour"><input id="dye-hex" maxlength="7" autocomplete="off" spellcheck="false" aria-label="Colour code"></div>
+          <div class="dye-tips" id="dye-tips" role="group" aria-label="Suggested colours"></div></div>
+        <div class="f"><span>Print on the tee</span>
+          <div class="tabs" id="dye-print" role="group" aria-label="Print on the tee"><button type="button" data-print="light">Light</button><button type="button" data-print="dark">Dark</button></div></div>
+        <p class="msg err" id="dye-msg" role="alert"></p>
+      </div>
+    </div>
+    <div class="ask-btns"><button type="button" class="ghost" id="dye-no">Cancel</button><button type="submit" class="primary" id="dye-yes">Add colour</button></div>
+  </form>
+</dialog>
+
+<script type="module" src="/src/admin/admin.js"></script>
+</body>
+</html>

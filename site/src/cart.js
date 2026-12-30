@@ -1,9 +1,10 @@
-import { CONFIG, byId, collById, colorById, INDIAN_STATES, rupees } from './data.js';
+import { CONFIG, byId, collById, colorById, INDIAN_STATES, MAX_QTY, photoSrc, priceFor, rupees, stockLeft } from './data.js';
 
 const KEY = 'mb-bag-v1';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
+let trimmed = false; // the saved bag held more than is in stock now
 let items = load();
 let ui = {};
 let onLock = () => {};
@@ -11,7 +12,15 @@ let onLock = () => {};
 function load() {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) || '[]');
-    return Array.isArray(v) ? v.filter((i) => byId[i.id] && CONFIG.sizes.includes(i.size) && i.qty > 0) : [];
+    if (!Array.isArray(v)) return [];
+    const ok = [];
+    for (const i of v) {
+      if (!(i?.qty > 0)) continue;
+      const qty = byId[i.id] && CONFIG.sizes.includes(i.size) ? Math.min(i.qty, maxQty(i.id, i.size)) : 0;
+      if (qty < i.qty) trimmed = true;
+      if (qty) ok.push({ id: i.id, size: i.size, qty });
+    }
+    return ok;
   } catch {
     return [];
   }
@@ -22,22 +31,37 @@ function save() {
   } catch {}
 }
 
+function maxQty(id, size) {
+  return Math.min(MAX_QTY, stockLeft(id, size));
+}
+const lineTotal = (i) => i.qty * priceFor(byId[i.id].collection).price;
+
 export const count = () => items.reduce((n, i) => n + i.qty, 0);
 const totals = () => {
-  const n = count();
-  return { n, mrp: n * CONFIG.mrp, sub: n * CONFIG.price, save: n * (CONFIG.mrp - CONFIG.price) };
+  const t = { n: count(), mrp: 0, sub: 0, save: 0 };
+  for (const i of items) {
+    const p = priceFor(byId[i.id].collection);
+    t.mrp += i.qty * p.mrp;
+    t.sub += i.qty * p.price;
+    t.save += i.qty * p.save;
+  }
+  return t;
 };
 const shipLabel = () => (CONFIG.shippingFee == null ? 'Confirmed with order' : CONFIG.shippingFee === 0 ? 'Free' : rupees(CONFIG.shippingFee));
 const grand = () => totals().sub + (CONFIG.shippingFee || 0);
 
 export function addToBag(id, size, qty = 1) {
   const hit = items.find((i) => i.id === id && i.size === size);
-  if (hit) hit.qty = Math.min(20, hit.qty + qty);
-  else items.push({ id, size, qty });
+  const max = maxQty(id, size);
+  const had = hit?.qty || 0;
+  const now = Math.min(max, had + qty);
+  if (now <= had) return toast(max ? `Only ${max} available in ${size}, and ${max === 1 ? 'it’s' : 'they’re'} already in your bag` : `Size ${size} is sold out`);
+  if (hit) hit.qty = now;
+  else items.push({ id, size, qty: now });
   save();
   render();
   const p = byId[id];
-  toast(`Added ${p.name} · ${colorById[p.color].name} · ${size}`);
+  toast(now < had + qty ? `Only ${max} available in ${size}, so we added ${now - had}` : `Added ${p.name} · ${colorById[p.color].name} · ${size}`);
   const c = $('#bag-count');
   c.classList.remove('bump');
   void c.offsetWidth;
@@ -46,7 +70,11 @@ export function addToBag(id, size, qty = 1) {
 
 function setQty(idx, q) {
   if (q <= 0) items.splice(idx, 1);
-  else items[idx].qty = Math.min(20, q);
+  else {
+    const max = maxQty(items[idx].id, items[idx].size);
+    if (q > max) toast(`Only ${max} available in ${items[idx].size}`);
+    items[idx].qty = Math.min(max, q);
+  }
   save();
   render();
   renderCheckout();
@@ -56,10 +84,10 @@ function lineHTML(i, idx, compact = false) {
   const p = byId[i.id];
   const col = colorById[p.color];
   if (compact)
-    return `<div class="mini"><img src="${p.img}" alt=""><div><b>${esc(p.name)}</b><p>${esc(col.name)} · ${p.gender === 'men' ? 'Men' : 'Women'} · ${esc(i.size)} × ${i.qty}</p></div><b>${rupees(i.qty * CONFIG.price)}</b></div>`;
-  return `<div class="line-item"><img src="${p.img}" alt="${esc(p.name)}, ${esc(col.name)}"><div><h4>${esc(p.name)}</h4><p>${esc(col.name)} · ${p.gender === 'men' ? 'Men' : 'Women'} · Size ${esc(i.size)}</p>
+    return `<div class="mini"><img ${photoSrc(p)} alt=""><div><b>${esc(p.name)}</b><p>${esc(col.name)} · ${p.gender === 'men' ? 'Men' : 'Women'} · ${esc(i.size)} × ${i.qty}</p></div><b>${rupees(lineTotal(i))}</b></div>`;
+  return `<div class="line-item"><img ${photoSrc(p)} alt="${esc(p.name)}, ${esc(col.name)}"><div><h4>${esc(p.name)}</h4><p>${esc(col.name)} · ${p.gender === 'men' ? 'Men' : 'Women'} · Size ${esc(i.size)}</p>
     <div class="qty"><button type="button" data-q="${idx}" data-d="-1" aria-label="Fewer">−</button><output>${i.qty}</output><button type="button" data-q="${idx}" data-d="1" aria-label="More">+</button></div></div>
-    <div class="li-right"><b>${rupees(i.qty * CONFIG.price)}</b><button class="li-remove" type="button" data-rm="${idx}">Remove</button></div></div>`;
+    <div class="li-right"><b>${rupees(lineTotal(i))}</b><button class="li-remove" type="button" data-rm="${idx}">Remove</button></div></div>`;
 }
 
 function render() {
@@ -73,6 +101,13 @@ function render() {
   ui.foot.hidden = !n;
   $('#dr-sub').textContent = rupees(t.sub);
   $('#dr-save').textContent = '−' + rupees(t.save);
+  $('#dr-save').parentElement.hidden = !t.save;
+}
+
+/** Prices changed while the page was open (the offer timer ran out). */
+export function repriceBag() {
+  render();
+  renderCheckout();
 }
 
 // ---- drawer ------------------------------------------------------------------
@@ -118,6 +153,7 @@ function renderCheckout() {
   $('#co-summary').innerHTML = items.map((i) => lineHTML(i, 0, true)).join('');
   $('#co-mrp').textContent = rupees(t.mrp);
   $('#co-save').textContent = '−' + rupees(t.save);
+  $('#co-save').parentElement.hidden = !t.save;
   $('#co-ship').textContent = shipLabel();
   $('#co-total').textContent = rupees(grand());
   $('#pay-amt').textContent = rupees(grand());
@@ -172,7 +208,7 @@ function orderId() {
 function orderPayload(id, method, payment) {
   const lines = items.map((i) => {
     const p = byId[i.id];
-    return `${p.name} | ${colorById[p.color].name} | ${p.gender === 'men' ? 'Men' : 'Women'} | Size ${i.size} | Qty ${i.qty} | ${rupees(i.qty * CONFIG.price)} | ${p.sku}`;
+    return `${p.name} | ${colorById[p.color].name} | ${p.gender === 'men' ? 'Men' : 'Women'} | Size ${i.size} | Qty ${i.qty} | ${rupees(lineTotal(i))} | ${p.sku}`;
   });
   return {
     'Order ID': id,
@@ -345,4 +381,8 @@ export function initCart({ lock }) {
     } catch {}
   });
   render();
+  if (trimmed) {
+    save();
+    toast('Your bag was updated: some tees are no longer in stock');
+  }
 }

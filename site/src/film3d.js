@@ -5,10 +5,19 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import { addLights, createTee, shadowMesh } from './teeModel.js';
 import { createScenes } from './filmScenes.js';
-import { COLLECTIONS, CONFIG, rupees } from './data.js';
+import { BASE_COLORS } from './store.js';
+import { COLLECTIONS, COLORS, CONFIG, offer, offerOn } from './data.js';
+import { NUMBER, priceRange } from './offer.js';
 
 const PI = Math.PI;
-const LOOKS = ['essential-black', 'wanderer-black', 'grind-black', 'roadster-black', 'wanderer-off-white', 'wanderer-olive', 'wanderer-navy'];
+// A colour switched off in the admin is played in one that was added there, or in the first on sale.
+const added = COLORS.filter((c) => c.custom && c !== COLORS[0]).map((c) => c.id);
+const shown = (id) => (COLORS.some((c) => c.id === id) ? id : added.shift() || COLORS[0].id);
+const first = COLORS.some((c) => c.id === BASE_COLORS[0].id) ? BASE_COLORS[0].id : COLORS[0].id;
+const LOOKS = [
+  ...COLLECTIONS.filter((c) => !c.custom).map((c) => `${c.id}-${first}`),
+  ...BASE_COLORS.slice(1).map((c) => `wanderer-${shown(c.id)}`),
+];
 const LOGO = new THREE.Vector3(0.3, 0.62, 0.32); // chest logo on the model's front surface
 
 // Which atlas is on the tee for a given turn: a new back print every full turn (swapped at the
@@ -22,6 +31,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 
 function beats() {
   const c = Object.fromEntries(COLLECTIONS.map((x) => [x.id, x]));
+  const now = priceRange();
   return [
     { word: 'MONK', k: '01 · The tee', h: 'Built heavy. Cut oversized.', p: 'Premium 220–240 GSM cotton, drop shoulders and a boxy body that holds its shape wash after wash.' },
     { word: 'THE MARK', k: '02 · The mark', h: 'THE inside the mountain.', p: 'The final Monk Brothers logo sits on the chest of every tee.' },
@@ -31,12 +41,12 @@ function beats() {
       h: c[id].tag,
       p: c[id].blurb,
     })),
-    { word: 'COLOURS', k: '07 · Four colours', h: 'Black. Off-white. Olive. Navy.', p: 'Every design comes in every colour, for men and for women.' },
+    { word: 'COLOURS', k: `07 · ${NUMBER[COLORS.length]} colour${COLORS.length === 1 ? '' : 's'}`, h: COLORS.length > 6 ? `${COLORS.slice(0, 5).map((c) => c.name + '.').join(' ')} And more.` : COLORS.map((c) => c.name + '.').join(' '), p: COLLECTIONS.some((c) => c.custom) ? 'Pick your design, then your colour.' : 'Every design comes in every colour, for men and for women.' },
     {
-      word: rupees(CONFIG.price),
-      k: `${CONFIG.offerLabel} · ${rupees(CONFIG.price)}`,
+      word: now.from,
+      k: `${offerOn() ? offer.name : 'The price'} · ${now.price}`,
       h: 'Pick yours.',
-      p: `Every tee ${rupees(CONFIG.price)} (was ${rupees(CONFIG.mrp)}), sizes ${CONFIG.sizes[0]} to ${CONFIG.sizes[CONFIG.sizes.length - 1]}.`,
+      p: `${now.every}${now.was ? ` (was ${now.was})` : ''}, sizes ${CONFIG.sizes[0]} to ${CONFIG.sizes[CONFIG.sizes.length - 1]}.`,
       cta: true,
     },
   ];

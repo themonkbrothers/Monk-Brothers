@@ -1,11 +1,12 @@
-import './style.css';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
 import Lenis from 'lenis';
-import { CONFIG, COLLECTIONS, COLORS, GENDERS, FEATURES, SIZE_CHART, byId, collById, colorById, rupees } from './data.js';
+import { CONFIG, COLLECTIONS, COLORS, GENDERS, FEATURES, colorsIn, SIZE_CHART, LOW_STOCK, MAX_QTY, byId, collById, colorById, offer, offerOn, photoSrc, photoUrl, priceFor, rupees, soldOut, stockLeft } from './data.js';
 import { logoSVG, mountainLineSVG, icon } from './logo.js';
-import { initCart, addToBag, toast, sendForm } from './cart.js';
+import { initCart, addToBag, repriceBag, sendForm } from './cart.js';
+import { NUMBER, paintOffer, priceHTML } from './offer.js';
+import { watchPhotos } from './tint.js';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 document.documentElement.classList.remove('no-js');
@@ -16,6 +17,8 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const desktop = matchMedia('(min-width: 901px)');
 const finePointer = matchMedia('(pointer: fine)').matches;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+if (COLORS.some((c) => c.custom)) watchPhotos();
 
 // ---------- static brand bits ----------
 $('.ld-mark').innerHTML = mountainLineSVG();
@@ -84,9 +87,12 @@ addEventListener('scroll', onScrollNav, { passive: true });
 onScrollNav();
 
 // ---------- countdown ----------
-const end = new Date(CONFIG.offerEnds).getTime();
+const end = offer.endsAt ? Date.parse(offer.endsAt) : 0;
+let ticking = offerOn() && end > Date.now();
+paintOffer(ticking);
 const pad = (n) => String(n).padStart(2, '0');
 function tick() {
+  if (!ticking) return;
   const ms = Math.max(0, end - Date.now());
   const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24, m = Math.floor(ms / 6e4) % 60, s = Math.floor(ms / 1e3) % 60;
   $$('[data-countdown="short"]').forEach((el) => (el.textContent = ms ? `${d}d ${pad(h)}h ${pad(m)}m` : 'today'));
@@ -94,29 +100,40 @@ function tick() {
     const b = el.querySelectorAll('b');
     [d, h, m, s].forEach((v, i) => (b[i].textContent = pad(v)));
   });
-  if (!ms) $$('.ann-cd').forEach((el) => (el.hidden = true));
+  if (!ms) {
+    // the offer just ended with the page open: show the new prices everywhere
+    ticking = false;
+    paintOffer(false);
+    renderGrid();
+    setStudio({});
+    if (!quick.hidden) paintQuick();
+    repriceBag();
+  }
 }
 tick();
 setInterval(tick, 1000);
 
 // ---------- collections ----------
-const CW = { essential: 'Essential', wanderer: 'Wanderer', grind: 'Grind', roadster: 'Roadster' };
+const CW = Object.fromEntries(COLLECTIONS.map((c) => [c.id, esc(c.short)]));
+const mark = (c) => icon(c.custom ? 'tee' : c.id);
+const panelLine = (id) => (colorsIn(id, 'men').length ? 'men' : 'women'); // whose photos the panel shows
+$('#coll-title').textContent = `${NUMBER[COLLECTIONS.length]} trails. Pick yours.`;
 $('#coll-track').innerHTML = COLLECTIONS.map(
   (c) => `<article class="cpanel" data-coll="${c.id}" style="background:radial-gradient(900px 500px at 75% 50%, ${c.tint}, #0f0f10)">
     <div class="cp-copy">
-      <span class="cp-icon">${icon(c.id)}</span>
+      <span class="cp-icon">${mark(c)}</span>
       <h3 class="cp-name"><small>The</small>${CW[c.id]}</h3>
-      <p class="cp-tag">${c.tag}</p>
-      <p class="cp-blurb">${c.blurb}</p>
-      <div class="swatches" role="radiogroup" aria-label="${c.name} colour">${COLORS.map(
-        (col, i) => `<button type="button" class="sw" role="radio" aria-checked="${i === 0}" aria-label="${col.name}" data-color="${col.id}"><i style="background:${col.hex}"></i></button>`,
+      <p class="cp-tag">${esc(c.tag)}</p>
+      <p class="cp-blurb">${esc(c.blurb)}</p>
+      <div class="swatches" role="radiogroup" aria-label="${esc(c.name)} colour">${colorsIn(c.id, panelLine(c.id)).map(
+        (col, i) => `<button type="button" class="sw" role="radio" aria-checked="${i === 0}" aria-label="${esc(col.name)}" data-color="${col.id}"><i style="background:${col.hex}"></i></button>`,
       ).join('')}</div>
       <div class="cp-actions">
         <button class="btn btn-fire magnetic" type="button" data-shopcoll="${c.id}">Shop ${CW[c.id]}</button>
-        <button class="btn btn-ghost" type="button" data-spin="${c.id}">Spin in 3D</button>
+        ${c.custom ? '' : `<button class="btn btn-ghost" type="button" data-spin="${c.id}">Spin in 3D</button>`}
       </div>
     </div>
-    <div class="cp-media" data-word="${CW[c.id]}"><img src="img/products/hd/men-${c.id}-black.webp" alt="The ${CW[c.id]} tee in black, front and back" width="780" height="530" loading="lazy" decoding="async"></div>
+    <div class="cp-media" data-word="${CW[c.id]}"><img ${photoSrc(byId[`${panelLine(c.id)}-${c.id}-${colorsIn(c.id, panelLine(c.id))[0].id}`], true)} alt="The ${CW[c.id]} tee in ${esc(colorsIn(c.id, panelLine(c.id))[0].name.toLowerCase())}, front and back" width="780" height="530" loading="lazy" decoding="async"></div>
   </article>`,
 ).join('');
 $('#coll-track').addEventListener('click', (e) => {
@@ -125,21 +142,24 @@ $('#coll-track').addEventListener('click', (e) => {
     const panel = sw.closest('.cpanel');
     $$('.sw', panel).forEach((b) => b.setAttribute('aria-checked', String(b === sw)));
     const img = $('img', panel);
-    const src = `img/products/hd/men-${panel.dataset.coll}-${sw.dataset.color}.webp`;
     img.classList.add('swap');
     const pre = new Image();
     pre.onload = () => {
-      img.src = src;
-      img.alt = `The ${CW[panel.dataset.coll]} tee in ${colorById[sw.dataset.color].name.toLowerCase()}, front and back`;
+      if (sw.getAttribute('aria-checked') !== 'true') return; // another colour was picked meanwhile
+      delete img.dataset.dye;
+      img.src = pre.src;
+      img.alt = `${collById[panel.dataset.coll].name} tee in ${colorById[sw.dataset.color].name.toLowerCase()}, front and back`;
       img.classList.remove('swap');
     };
-    pre.src = src;
+    photoUrl(byId[`${panelLine(panel.dataset.coll)}-${panel.dataset.coll}-${sw.dataset.color}`], true).then((src) => (pre.src = src));
   }
   const go = e.target.closest('[data-shopcoll]');
   if (go) {
     // jump to that design's card, in the colour picked on the panel, and flash it
-    const card = $(`#grid .card[data-coll="${go.dataset.shopcoll}"]`);
+    const id = go.dataset.shopcoll;
     const picked = $('.sw[aria-checked="true"]', go.closest('.cpanel'))?.dataset.color;
+    if (!colorsIn(id, shop.gender).some((c) => c.id === picked)) setGender(panelLine(id));
+    const card = $(`#grid .card[data-coll="${id}"]`);
     if (card && picked) setCardColor(card, picked);
     scrollToEl('#shop');
     if (card) {
@@ -182,21 +202,42 @@ vp.addEventListener('scroll', () => {
 }, { passive: true });
 
 // ---------- studio ----------
-const studio = { collection: 'essential', color: 'black', gender: 'men', size: 'M', qty: 1 };
+const studio = { collection: 'essential', color: COLORS[0].id, gender: 'men', size: 'M', qty: 1 };
 let tee = null;
-$('#st-coll').innerHTML = COLLECTIONS.map(
+// the 3D tee has prints for the built-in designs only
+$('#st-coll').innerHTML = COLLECTIONS.filter((c) => !c.custom).map(
   (c) => `<button type="button" role="radio" data-v="${c.id}" aria-checked="${c.id === studio.collection}">${icon(c.id)}${CW[c.id]}</button>`,
 ).join('');
 $('#st-color').innerHTML = COLORS.map(
-  (c) => `<button type="button" class="sw" role="radio" data-v="${c.id}" aria-label="${c.name}" aria-checked="${c.id === studio.color}"><i style="background:${c.hex}"></i></button>`,
+  (c) => `<button type="button" class="sw" role="radio" data-v="${c.id}" aria-label="${esc(c.name)}" aria-checked="${c.id === studio.color}"><i style="background:${c.hex}"></i></button>`,
 ).join('');
 $('#st-gender').innerHTML = GENDERS.map((g) => `<button type="button" role="radio" data-v="${g.id}" aria-checked="${g.id === studio.gender}">${g.name}</button>`).join('');
-const sizeBtns = (sel) => CONFIG.sizes.map((s) => `<button type="button" class="sz" role="radio" data-v="${s}" aria-checked="${s === sel}">${s}</button>`).join('');
-$('#st-size').innerHTML = sizeBtns(studio.size);
+const sizeBtns = (id, sel) =>
+  CONFIG.sizes
+    .map((s) => {
+      const out = stockLeft(id, s) === 0;
+      return `<button type="button" class="sz" role="radio" data-v="${s}" aria-checked="${s === sel}"${out ? ` disabled aria-label="${s}, sold out"` : ''}>${s}</button>`;
+    })
+    .join('');
+// keep the picked size if it's in stock, otherwise move to the first one that is
+const pickSize = (id, size) => (stockLeft(id, size) ? size : CONFIG.sizes.find((s) => stockLeft(id, s)) || size);
+const capQty = (id, size, qty) => Math.max(1, Math.min(qty, MAX_QTY, stockLeft(id, size)));
+function paintBuy(btn, note, id, size) {
+  const left = stockLeft(id, size);
+  btn.disabled = left === 0;
+  btn.textContent = left === 0 ? 'Sold out' : 'Add to bag';
+  note.textContent = left > 0 && left <= LOW_STOCK ? `Only ${left} left` : '';
+}
 
 function setStudio(next) {
   Object.assign(studio, next);
-  for (const [id, key] of [['#st-coll', 'collection'], ['#st-color', 'color'], ['#st-gender', 'gender'], ['#st-size', 'size']])
+  const id = `${studio.gender}-${studio.collection}-${studio.color}`;
+  studio.size = pickSize(id, studio.size);
+  studio.qty = capQty(id, studio.size, studio.qty);
+  $('#st-size').innerHTML = sizeBtns(id, studio.size);
+  $('#st-price').innerHTML = priceHTML(priceFor(studio.collection));
+  paintBuy($('#st-add'), $('#st-left'), id, studio.size);
+  for (const [id, key] of [['#st-coll', 'collection'], ['#st-color', 'color'], ['#st-gender', 'gender']])
     $$(`${id} [data-v]`).forEach((b) => b.setAttribute('aria-checked', String(b.dataset.v === studio[key])));
   $('#st-color-name').textContent = colorById[studio.color].name;
   $('#st-qty').textContent = studio.qty;
@@ -210,7 +251,7 @@ for (const [id, key] of [['#st-coll', 'collection'], ['#st-color', 'color'], ['#
     if (b) setStudio({ [key]: b.dataset.v });
   });
 $('#st-minus').addEventListener('click', () => setStudio({ qty: Math.max(1, studio.qty - 1) }));
-$('#st-plus').addEventListener('click', () => setStudio({ qty: Math.min(20, studio.qty + 1) }));
+$('#st-plus').addEventListener('click', () => setStudio({ qty: studio.qty + 1 }));
 $('#st-add').addEventListener('click', () => addToBag(`${studio.gender}-${studio.collection}-${studio.color}`, studio.size, studio.qty));
 $$('.side-toggle button').forEach((b) =>
   b.addEventListener('click', () => {
@@ -231,7 +272,7 @@ function bootStudio() {
     })
     .catch((err) => {
       console.error('3D studio failed to start', err);
-      $('#stage-fallback').innerHTML = `<img src="img/products/men-${studio.collection}-${studio.color}.webp" alt="" style="width:88%;border-radius:16px">`;
+      $('#stage-fallback').innerHTML = `<img ${photoSrc(byId[`men-${studio.collection}-${studio.color}`])} alt="" style="width:88%;border-radius:16px">`;
     });
 }
 new IntersectionObserver(
@@ -246,26 +287,39 @@ new IntersectionObserver(
 
 // ---------- shop: one card per design, colour swatches on each card ----------
 const shop = { gender: 'men', color: Object.fromEntries(COLLECTIONS.map((c) => [c.id, COLORS[0].id])) };
-const off = Math.round((1 - CONFIG.price / CONFIG.mrp) * 100);
 const lineName = (g) => (g === 'men' ? 'Men' : 'Women');
+const cardFlag = (p) => {
+  const { price, mrp, save } = priceFor(p.collection);
+  if (soldOut(p.id)) return '<span class="card-off out">Sold out</span>';
+  return save ? `<span class="card-off">−${Math.round((1 - price / mrp) * 100)}%</span>` : '';
+};
+const cardSizes = (p) =>
+  CONFIG.sizes
+    .map((s) => {
+      const out = stockLeft(p.id, s) === 0;
+      return `<button type="button" data-add="${p.id}" data-size="${s}" aria-label="${out ? `Size ${s}, sold out` : `Add size ${s}`}"${out ? ' disabled' : ''}>${s}</button>`;
+    })
+    .join('');
 function cardHTML(c) {
+  const list = colorsIn(c.id, shop.gender);
+  if (!list.some((x) => x.id === shop.color[c.id])) shop.color[c.id] = list[0].id;
   const p = byId[`${shop.gender}-${c.id}-${shop.color[c.id]}`];
   const col = colorById[p.color];
   return `<article class="card" data-coll="${c.id}">
-        <span class="card-off">−${off}%</span>
-        <button class="card-media" type="button" data-quick="${p.id}" aria-label="Quick view: ${esc(p.name)}, ${col.name}"><img src="${p.img}" alt="${esc(p.name)} in ${col.name.toLowerCase()}, front and back" width="780" height="530" loading="lazy" decoding="async"></button>
+        <span class="card-flag">${cardFlag(p)}</span>
+        <button class="card-media" type="button" data-quick="${p.id}" aria-label="Quick view: ${esc(p.name)}, ${esc(col.name)}"><img ${photoSrc(p)} alt="${esc(p.name)} in ${esc(col.name.toLowerCase())}, front and back" width="780" height="530" loading="lazy" decoding="async"></button>
         <div class="card-body">
           <h3 class="card-name">${esc(p.name)}</h3>
-          <p class="card-var">${col.name} · ${lineName(p.gender)}</p>
-          <div class="card-swatches" role="radiogroup" aria-label="Colour">${COLORS.map((x) => `<button type="button" class="sw" role="radio" data-color="${x.id}" aria-label="${x.name}" aria-checked="${x.id === col.id}"><i style="background:${x.hex}"></i></button>`).join('')}</div>
-          <div class="card-price"><b>${rupees(CONFIG.price)}</b><s>${rupees(CONFIG.mrp)}</s></div>
-          <div class="card-sizes" role="group" aria-label="Add size to bag">${CONFIG.sizes.map((s) => `<button type="button" data-add="${p.id}" data-size="${s}" aria-label="Add size ${s}">${s}</button>`).join('')}</div>
+          <p class="card-var">${esc(col.name)} · ${lineName(p.gender)}</p>
+          <div class="card-swatches" role="radiogroup" aria-label="Colour">${list.map((x) => `<button type="button" class="sw" role="radio" data-color="${x.id}" aria-label="${esc(x.name)}" aria-checked="${x.id === col.id}"><i style="background:${x.hex}"></i></button>`).join('')}</div>
+          <div class="card-price">${priceHTML(priceFor(c.id), false)}</div>
+          <div class="card-sizes" role="group" aria-label="Add size to bag">${cardSizes(p)}</div>
           <p class="card-hint">Tap the photo to pick a size</p>
         </div>
       </article>`;
 }
 function renderGrid() {
-  $('#grid').innerHTML = COLLECTIONS.map(cardHTML).join('');
+  $('#grid').innerHTML = COLLECTIONS.filter((c) => colorsIn(c.id, shop.gender).length).map(cardHTML).join('');
   if (!reduced) gsap.from('#grid .card', { y: 30, opacity: 0, duration: 0.6, stagger: 0.06, ease: 'power3.out', clearProps: 'all' });
 }
 function setCardColor(card, color) {
@@ -275,11 +329,13 @@ function setCardColor(card, color) {
   const col = colorById[color];
   const img = card.querySelector('.card-media img');
   const next = new Image();
-  next.src = p.img; // swap once decoded, so the card never flashes empty
-  (next.decode ? next.decode() : Promise.resolve())
+  photoUrl(p)
+    .then((src) => ((next.src = src), next.decode?.())) // swap once decoded, so the card never flashes empty
     .catch(() => {})
     .then(() => {
-      img.src = p.img;
+      if (shop.color[coll] !== color || !next.src) return; // another colour was picked meanwhile
+      delete img.dataset.dye;
+      img.src = next.src;
       img.alt = `${p.name} in ${col.name.toLowerCase()}, front and back`;
     });
   const media = card.querySelector('.card-media');
@@ -287,7 +343,8 @@ function setCardColor(card, color) {
   media.setAttribute('aria-label', `Quick view: ${p.name}, ${col.name}`);
   card.querySelector('.card-var').textContent = `${col.name} · ${lineName(p.gender)}`;
   card.querySelectorAll('.card-swatches [data-color]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.color === color)));
-  card.querySelectorAll('[data-add]').forEach((b) => (b.dataset.add = p.id));
+  card.querySelector('.card-sizes').innerHTML = cardSizes(p);
+  card.querySelector('.card-flag').innerHTML = cardFlag(p);
 }
 function setGender(g) {
   shop.gender = g;
@@ -315,16 +372,24 @@ function paintQuick() {
   const p = byId[qv.id];
   const c = collById[p.collection];
   const col = colorById[p.color];
-  $('#qv-img').src = p.imgHd;
+  if (qv.shown !== p.id) {
+    qv.shown = p.id;
+    photoUrl(p, true).then((src) => qv.shown === p.id && ($('#qv-img').src = src));
+  }
   $('#qv-img').alt = `${p.name} in ${col.name.toLowerCase()}, front and back`;
   $('#qv-kicker').textContent = `${p.gender === 'men' ? 'Men' : 'Women'} · ${col.name}`;
   $('#qv-title').textContent = p.name;
   $('#qv-tag').textContent = c.tag + ' ' + c.blurb;
   $('#qv-color-name').textContent = col.name;
-  $('#qv-colors').innerHTML = COLORS.map(
-    (x) => `<button type="button" class="sw" role="radio" aria-label="${x.name}" aria-checked="${x.id === p.color}" data-v="${x.id}"><i style="background:${x.hex}"></i></button>`,
+  $('#qv-3d').hidden = !!c.custom;
+  $('#qv-colors').innerHTML = colorsIn(p.collection, p.gender).map(
+    (x) => `<button type="button" class="sw" role="radio" aria-label="${esc(x.name)}" aria-checked="${x.id === p.color}" data-v="${x.id}"><i style="background:${x.hex}"></i></button>`,
   ).join('');
-  $('#qv-sizes').innerHTML = sizeBtns(qv.size);
+  qv.size = pickSize(p.id, qv.size);
+  qv.qty = capQty(p.id, qv.size, qv.qty);
+  $('#qv-sizes').innerHTML = sizeBtns(p.id, qv.size);
+  $('#qv-price').innerHTML = priceHTML(priceFor(p.collection));
+  paintBuy($('#qv-add'), $('#qv-left'), p.id, qv.size);
   $('#qv-qty').textContent = qv.qty;
 }
 function openQuick(id) {
@@ -355,7 +420,7 @@ quick.addEventListener('click', (e) => {
   }
 });
 $('#qv-minus').addEventListener('click', () => ((qv.qty = Math.max(1, qv.qty - 1)), paintQuick()));
-$('#qv-plus').addEventListener('click', () => ((qv.qty = Math.min(20, qv.qty + 1)), paintQuick()));
+$('#qv-plus').addEventListener('click', () => ((qv.qty += 1), paintQuick()));
 $('#qv-add').addEventListener('click', () => {
   addToBag(qv.id, qv.size, qv.qty);
   closeQuick();

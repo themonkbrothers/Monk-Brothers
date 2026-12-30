@@ -1,0 +1,16 @@
+{
+  "updatedAt": "",
+  "mrp": 899,
+  "price": 799,
+  "offer": {
+    "on": true,
+    "name": "Christmas offer",
+    "headline": "The Christmas drop",
+    "endsAt": "2026-12-25T23:59:59+05:30",
+    "afterEnd": "keep"
+  },
+  "shippingFee": null,
+  "designs": {},
+  "colors": {},
+  "stock": {}
+}
